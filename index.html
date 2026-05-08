@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberGuard OS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Segoe+UI:wght@300;400;600;700&family=Fira+Code:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --os-bg: url('https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=2072&auto=format&fit=crop');
+            --taskbar-bg: rgba(15, 23, 42, 0.85);
+            --window-bg: #ffffff;
+            --window-text: #333333;
+            --primary: #0078D7;
+            --danger: #d13438;
+            --success: #107c10;
+            --gray: #f3f2f1;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            height: 100vh;
+            overflow: hidden;
+            background: var(--os-bg) no-repeat center center fixed;
+            background-size: cover;
+            display: flex;
+            flex-direction: column;
+            color: var(--window-text);
+        }
+
+        /* Desktop Área */
+        #desktop {
+            flex: 1;
+            position: relative;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-content: flex-start;
+        }
+
+        .desktop-icon {
+            width: 80px;
+            text-align: center;
+            cursor: pointer;
+            padding: 10px;
+            border-radius: 4px;
+            transition: 0.1s;
+        }
+        .desktop-icon:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        .desktop-icon img, .desktop-icon .emoji {
+            width: 40px;
+            height: 40px;
+            font-size: 32px;
+            margin-bottom: 5px;
+            display: block;
+            margin: 0 auto 5px auto;
+        }
+        .desktop-icon span {
+            color: white;
+            font-size: 0.8rem;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
+        }
+
+        /* Taskbar */
+        #taskbar {
+            height: 48px;
+            background: var(--taskbar-bg);
+            backdrop-filter: blur(10px);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 15px;
+            z-index: 9000;
+        }
+        .start-btn {
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+        .taskbar-clock {
+            color: white;
+            font-size: 0.85rem;
+            text-align: right;
+        }
+
+        /* Windows System */
+        .window {
+            position: absolute;
+            background: var(--window-bg);
+            border-radius: 8px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            min-width: 300px;
+            min-height: 200px;
+            z-index: 10;
+            display: none; /* hidden by default */
+        }
+        .window.active { display: flex; animation: openWindow 0.2s ease-out; }
+        .window-header {
+            background: var(--gray);
+            padding: 8px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: move;
+            border-bottom: 1px solid #e1dfdd;
+        }
+        .window-title { font-size: 0.85rem; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+        .window-controls { display: flex; gap: 10px; }
+        .win-btn { width: 16px; height: 16px; border-radius: 50%; cursor: pointer; border: none; }
+        .win-btn.close { background: #ff5f56; }
+        .win-btn.close:hover { background: #e0443e; }
+        .window-body { flex: 1; padding: 20px; overflow-y: auto; position: relative; }
+
+        /* Estilos dos Apps */
+        
+        /* App: Instruções */
+        #app-instructions { top: 10%; left: 50%; transform: translateX(-50%); width: 400px; z-index: 100; }
+        .instr-text { font-size: 1rem; line-height: 1.5; margin-bottom: 20px; }
+
+        /* App: Antivírus */
+        #app-antivirus { top: 20%; left: 10%; width: 350px; text-align: center; }
+        .av-status { padding: 20px; border-radius: 8px; margin-bottom: 20px; font-weight: bold; transition: 0.3s; }
+        .av-unprotected { background: #fde7e9; color: var(--danger); border: 1px solid #f9d8da; }
+        .av-protected { background: #dff6dd; color: var(--success); border: 1px solid #c3e6cb; }
+        .av-shield { font-size: 4rem; margin-bottom: 10px; }
+        .btn-av { padding: 10px 20px; background: var(--primary); color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+
+        /* App: E-mail */
+        #app-email { top: 15%; left: 20%; width: 700px; height: 500px; }
+        .email-layout { display: flex; height: 100%; }
+        .email-list { width: 35%; border-right: 1px solid #e1dfdd; overflow-y: auto; }
+        .email-item { padding: 15px; border-bottom: 1px solid #e1dfdd; cursor: pointer; }
+        .email-item:hover { background: #f3f2f1; }
+        .email-item.unread { font-weight: bold; background: #eef5fb; border-left: 3px solid var(--primary); }
+        .email-sender { font-size: 0.9rem; margin-bottom: 5px; }
+        .email-subject { font-size: 0.85rem; color: #666; }
+        .email-view { flex: 1; padding: 20px; overflow-y: auto; display: none; }
+        .email-header-view { margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid #eee; }
+        .email-from { color: #666; font-size: 0.85rem; }
+        .link-btn { display: inline-block; background: var(--primary); color: white; padding: 10px 15px; text-decoration: none; border-radius: 4px; margin-top: 15px; cursor: pointer; }
+        .attachment { display: inline-flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid #ccc; border-radius: 4px; margin-top: 15px; cursor: pointer; }
+
+        /* App: Navegador (Falso Drive) */
+        #app-browser { top: 10%; left: 15%; width: 800px; height: 600px; }
+        .browser-bar { background: #e1dfdd; padding: 10px; display: flex; align-items: center; gap: 15px; border-bottom: 1px solid #ccc; }
+        .url-bar { background: white; padding: 5px 10px; border-radius: 20px; flex: 1; font-family: monospace; font-size: 0.9rem; color: #555; }
+        .drive-container { text-align: center; padding: 50px 20px; }
+        .drive-file-icon { font-size: 5rem; margin-bottom: 20px; }
+        .drive-download-btn { background: #1a73e8; color: white; border: none; padding: 12px 30px; font-size: 1.1rem; border-radius: 24px; cursor: pointer; margin-top: 20px; }
+
+        /* App: Arquivos */
+        #app-files { top: 25%; left: 30%; width: 600px; height: 400px; }
+        .files-layout { display: flex; height: 100%; }
+        .files-sidebar { width: 150px; background: #f3f2f1; padding: 10px; border-right: 1px solid #e1dfdd; }
+        .sidebar-item { padding: 8px; font-size: 0.9rem; cursor: pointer; border-radius: 4px; margin-bottom: 5px; }
+        .sidebar-item.active { background: #cce8ff; }
+        .files-grid { flex: 1; padding: 20px; display: flex; gap: 20px; align-content: flex-start; flex-wrap: wrap; }
+        .file-icon { width: 90px; text-align: center; cursor: pointer; padding: 10px; border-radius: 4px; }
+        .file-icon:hover { background: #e5f3ff; border: 1px solid #cce8ff; }
+        .file-icon .emoji { font-size: 3rem; margin-bottom: 5px; }
+        .file-icon span { font-size: 0.8rem; word-wrap: break-word; }
+
+        /* Sistema de Alerta / Ransomware */
+        #ransom-screen {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: #7f1d1d; z-index: 10000;
+            display: none; flex-direction: column; justify-content: center; align-items: center;
+            color: white; text-align: center; font-family: 'Fira Code', monospace;
+            padding: 40px;
+        }
+        #ransom-screen h1 { font-size: 3rem; margin-bottom: 20px; }
+        
+        /* Modal de Relatório Final */
+        #report-modal {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.8); z-index: 10001;
+            display: none; justify-content: center; align-items: center;
+        }
+        .report-box {
+            background: white; width: 600px; border-radius: 8px; padding: 30px;
+            color: #333; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            max-height: 90vh; overflow-y: auto;
+        }
+        .report-header { font-size: 1.5rem; font-weight: bold; margin-bottom: 20px; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        .report-header.success { color: var(--success); }
+        .report-header.fail { color: var(--danger); }
+        .report-point { margin-bottom: 15px; }
+        .report-point h4 { font-size: 1rem; margin-bottom: 5px; color: var(--primary); }
+        .report-point p { font-size: 0.95rem; line-height: 1.5; color: #555; }
+        .code-hl { background: #f4f4f4; padding: 2px 5px; border-radius: 4px; font-family: monospace; border: 1px solid #ddd; }
+
+        /* Animações */
+        @keyframes openWindow { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+    </style>
+</head>
+<body>
+
+    <div id="desktop">
+        <!-- Ícones da Área de Trabalho -->
+        <div class="desktop-icon" onclick="openApp('app-instructions')">
+            <div class="emoji">📝</div>
+            <span>Instruções da Aula</span>
+        </div>
+        <div class="desktop-icon" onclick="openApp('app-email')">
+            <div class="emoji">📧</div>
+            <span>E-mail IFCE</span>
+        </div>
+        <div class="desktop-icon" onclick="openApp('app-browser')">
+            <div class="emoji">🌐</div>
+            <span>Navegador</span>
+        </div>
+        <div class="desktop-icon" onclick="openApp('app-files')">
+            <div class="emoji">📁</div>
+            <span>Meus Arquivos</span>
+        </div>
+        <div class="desktop-icon" onclick="openApp('app-antivirus')">
+            <div class="emoji">🛡️</div>
+            <span>Antivírus Guard</span>
+        </div>
+
+        <!-- Janela: Instruções -->
+        <div class="window active" id="app-instructions" style="transform: none;">
+            <div class="window-header">
+                <div class="window-title">📝 Instruções.txt - Bloco de Notas</div>
+                <div class="window-controls"><button class="win-btn close" onclick="closeApp('app-instructions')"></button></div>
+            </div>
+            <div class="window-body" style="font-family: monospace;">
+                <p class="instr-text">
+                    <strong>TAREFA DA AULA:</strong><br><br>
+                    Olá aluno,<br>
+                    O Professor Anderson enviou o material de estudo para a prova de amanhã via e-mail.<br><br>
+                    Sua missão:<br>
+                    1. Abra seu e-mail.<br>
+                    2. Identifique a mensagem correta do professor.<br>
+                    3. Baixe o material para a sua pasta de arquivos.<br><br>
+                    Cuidado! O ambiente digital pode ter armadilhas.
+                </p>
+                <button class="btn-av" onclick="closeApp('app-instructions')" style="width: 100%;">Entendido, iniciar tarefa</button>
+            </div>
+        </div>
+
+        <!-- Janela: Antivírus -->
+        <div class="window" id="app-antivirus">
+            <div class="window-header">
+                <div class="window-title">🛡️ Antivírus Guard</div>
+                <div class="window-controls"><button class="win-btn close" onclick="closeApp('app-antivirus')"></button></div>
+            </div>
+            <div class="window-body">
+                <div id="av-panel" class="av-status av-unprotected">
+                    <div class="av-shield" id="av-icon">⚠️</div>
+                    <h3 id="av-title">SISTEMA DESPROTEGIDO</h3>
+                    <p style="font-size: 0.85rem; margin-top: 10px; font-weight: normal;">Seu computador está vulnerável a ataques cibernéticos.</p>
+                </div>
+                <button class="btn-av" id="av-toggle" onclick="toggleAntivirus()">Ativar Proteção de Tempo Real</button>
+            </div>
+        </div>
+
+        <!-- Janela: E-mail -->
+        <div class="window" id="app-email">
+            <div class="window-header">
+                <div class="window-title">📧 Webmail IFCE</div>
+                <div class="window-controls"><button class="win-btn close" onclick="closeApp('app-email')"></button></div>
+            </div>
+            <div class="window-body" style="padding: 0;">
+                <div class="email-layout">
+                    <div class="email-list">
+                        <!-- E-mail Falso -->
+                        <div class="email-item unread" onclick="viewEmail('fake')">
+                            <div class="email-sender">Prof. Anderson (Urgente)</div>
+                            <div class="email-subject">URGENTE: Material da Prova Amanhã</div>
+                        </div>
+                        <!-- E-mail Real -->
+                        <div class="email-item unread" onclick="viewEmail('real')">
+                            <div class="email-sender">Anderson Andrade</div>
+                            <div class="email-subject">Material de Estudo - Aula 5</div>
+                        </div>
+                    </div>
+                    <div class="email-view" id="email-content">
+                        <!-- Conteúdo injetado via JS -->
+                        <div style="text-align:center; padding-top: 50px; color:#999;">Selecione um e-mail para ler.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Janela: Navegador -->
+        <div class="window" id="app-browser">
+            <div class="window-header">
+                <div class="window-title">🌐 Navegador Web</div>
+                <div class="window-controls"><button class="win-btn close" onclick="closeApp('app-browser')"></button></div>
+            </div>
+            <div class="browser-bar">
+                <span style="font-size: 1.2rem;">◀ ▶ ↻</span>
+                <div class="url-bar" id="browser-url">https://google.com</div>
+            </div>
+            <div class="window-body" style="background: #f8f9fa; padding: 0;">
+                <div id="browser-content" style="display: none; height: 100%;">
+                    <!-- Página de Phishing do Google Drive -->
+                    <div class="drive-container">
+                        <div style="display:flex; align-items:center; justify-content:center; gap: 10px; margin-bottom: 40px; font-size: 1.5rem; color: #5f6368;">
+                            <img src="https://upload.wikimedia.org/wikipedia/commons/1/12/Google_Drive_icon_%282020%29.svg" width="40"> Google Drive
+                        </div>
+                        <div class="drive-file-icon">📄</div>
+                        <h2 style="color: #202124;">Material_Estudo_Prova_Final.pdf</h2>
+                        <p style="color: #5f6368; margin-top: 10px;">1.4 MB • Não foi possível visualizar o arquivo.</p>
+                        <button class="drive-download-btn" onclick="downloadFakeFile()">⬇ Fazer Download</button>
+                    </div>
+                </div>
+                <div id="browser-home" style="display: flex; justify-content:center; align-items:center; height: 100%; color: #999;">
+                    <h2>Página Inicial</h2>
+                </div>
+            </div>
+        </div>
+
+        <!-- Janela: Arquivos -->
+        <div class="window" id="app-files">
+            <div class="window-header">
+                <div class="window-title">📁 Explorador de Arquivos</div>
+                <div class="window-controls"><button class="win-btn close" onclick="closeApp('app-files')"></button></div>
+            </div>
+            <div class="window-body" style="padding: 0;">
+                <div class="files-layout">
+                    <div class="files-sidebar">
+                        <div class="sidebar-item">🏠 Início</div>
+                        <div class="sidebar-item active">⬇ Downloads</div>
+                        <div class="sidebar-item">🖼️ Imagens</div>
+                        <div class="sidebar-item">📄 Documentos</div>
+                    </div>
+                    <div class="files-grid" id="downloads-folder">
+                        <!-- Arquivos serão inseridos aqui via JS -->
+                        <div style="width:100%; text-align:center; color:#999; margin-top: 50px;" id="empty-folder-msg">Pasta Vazia</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Taskbar -->
+    <div id="taskbar">
+        <div class="start-btn">⊞</div>
+        <div class="taskbar-clock" id="clock">10:00</div>
+    </div>
+
+    <!-- Tela do Ransomware -->
+    <div id="ransom-screen">
+        <h1>☠️ SISTEMA BLOQUEADO ☠️</h1>
+        <p style="font-size: 1.2rem; margin-bottom: 20px; color: #fca5a5;">Seus arquivos foram criptografados por um Ransomware.</p>
+        <p style="max-width: 600px; margin-bottom: 30px;">O arquivo que você executou era um malware disfarçado. Todo o acesso ao sistema foi revogado.</p>
+        <button class="btn-av" style="background: white; color: #7f1d1d;" onclick="showReport('fail')">Ver Relatório do Professor</button>
+    </div>
+
+    <!-- Modal de Relatório Final -->
+    <div id="report-modal">
+        <div class="report-box">
+            <div id="report-content"></div>
+            <div style="text-align: right; margin-top: 20px; border-top: 1px solid #eee; padding-top: 20px;">
+                <button class="btn-av" onclick="location.reload()">Reiniciar Simulação</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Estado do Sistema ---
+        let isAntivirusOn = false;
+        let downloadedFiles = [];
+        let highestZ = 100;
+
+        // --- Relógio ---
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('clock').innerText = now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // --- Sistema de Janelas ---
+        function openApp(id) {
+            const el = document.getElementById(id);
+            el.style.display = 'flex';
+            highestZ++;
+            el.style.zIndex = highestZ;
+            
+            // Centralizar caso seja a primeira vez
+            if(el.style.transform === '') {
+                // simple positioning done in css
+            }
+        }
+
+        function closeApp(id) {
+            document.getElementById(id).style.display = 'none';
+        }
+
+        // Tornar janelas arrastáveis (drag and drop)
+        document.querySelectorAll('.window').forEach(win => {
+            const header = win.querySelector('.window-header');
+            
+            win.onmousedown = () => {
+                highestZ++;
+                win.style.zIndex = highestZ;
+            };
+
+            let isDragging = false, startX, startY, initialX, initialY;
+
+            header.onmousedown = (e) => {
+                if(e.target.classList.contains('win-btn')) return;
+                isDragging = true;
+                startX = e.clientX;
+                startY = e.clientY;
+                const rect = win.getBoundingClientRect();
+                initialX = rect.left;
+                initialY = rect.top;
+                
+                document.onmousemove = (e) => {
+                    if (!isDragging) return;
+                    const dx = e.clientX - startX;
+                    const dy = e.clientY - startY;
+                    win.style.left = (initialX + dx) + 'px';
+                    win.style.top = (initialY + dy) + 'px';
+                    win.style.transform = 'none'; // remove centering transform
+                };
+                
+                document.onmouseup = () => {
+                    isDragging = false;
+                    document.onmousemove = null;
+                    document.onmouseup = null;
+                };
+            };
+        });
+
+        // --- Antivírus ---
+        function toggleAntivirus() {
+            isAntivirusOn = !isAntivirusOn;
+            const panel = document.getElementById('av-panel');
+            const icon = document.getElementById('av-icon');
+            const title = document.getElementById('av-title');
+            const btn = document.getElementById('av-toggle');
+
+            if(isAntivirusOn) {
+                panel.className = 'av-status av-protected';
+                icon.innerText = '🛡️';
+                title.innerText = 'SISTEMA PROTEGIDO';
+                btn.innerText = 'Desativar Proteção';
+                btn.style.background = '#666';
+            } else {
+                panel.className = 'av-status av-unprotected';
+                icon.innerText = '⚠️';
+                title.innerText = 'SISTEMA DESPROTEGIDO';
+                btn.innerText = 'Ativar Proteção de Tempo Real';
+                btn.style.background = 'var(--primary)';
+            }
+        }
+
+        // --- E-mail System ---
+        function viewEmail(type) {
+            const view = document.getElementById('email-content');
+            view.style.display = 'block';
+
+            if(type === 'fake') {
+                view.innerHTML = `
+                    <div class="email-header-view">
+                        <h2 style="margin-bottom: 5px;">URGENTE: Material da Prova Amanhã</h2>
+                        <div class="email-from">De: Prof. Anderson &lt;prof.anderson@ifce-edu.com&gt;</div>
+                    </div>
+                    <p>Alunos,</p>
+                    <p>Houve uma mudança de última hora no conteúdo da prova de amanhã. O material de revisão está no Google Drive.</p>
+                    <p>Por favor, baixem e estudem imediatamente sob pena de reprovação.</p>
+                    <div class="link-btn" onclick="openFakeDrive()">Acessar Arquivo no Google Drive</div>
+                `;
+            } else {
+                view.innerHTML = `
+                    <div class="email-header-view">
+                        <h2 style="margin-bottom: 5px;">Material de Estudo - Aula 5</h2>
+                        <div class="email-from">De: Anderson Andrade &lt;anderson.andrade@ifce.edu.br&gt;</div>
+                    </div>
+                    <p>Olá turma,</p>
+                    <p>Segue em anexo o material de estudo oficial discutido na nossa última aula. Usem para revisar os conceitos.</p>
+                    <p>Abraço!</p>
+                    <div class="attachment" onclick="downloadRealFile()">
+                        <span style="font-size: 2rem;">📄</span>
+                        <div>
+                            <strong>Apostila_Redes.pdf</strong><br>
+                            <span style="font-size: 0.8rem; color: #666;">2.5 MB</span>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // --- Browser / Drive Falso ---
+        function openFakeDrive() {
+            openApp('app-browser');
+            document.getElementById('browser-home').style.display = 'none';
+            document.getElementById('browser-content').style.display = 'block';
+            document.getElementById('browser-url').innerText = '🔒 https://googledrive-download-gratis.com/file/18x9y...';
+            // Traz pra frente
+            const b = document.getElementById('app-browser');
+            highestZ++; b.style.zIndex = highestZ;
+        }
+
+        // --- Downloads ---
+        function renderDownloads() {
+            const container = document.getElementById('downloads-folder');
+            document.getElementById('empty-folder-msg').style.display = downloadedFiles.length === 0 ? 'block' : 'none';
+            
+            // limpar exceto msg
+            Array.from(container.children).forEach(c => {
+                if(c.id !== 'empty-folder-msg') c.remove();
+            });
+
+            downloadedFiles.forEach(file => {
+                const div = document.createElement('div');
+                div.className = 'file-icon';
+                div.ondblclick = () => executeFile(file.type);
+                div.innerHTML = `
+                    <div class="emoji">${file.icon}</div>
+                    <span>${file.name}</span>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function downloadFakeFile() {
+            if(!downloadedFiles.find(f => f.type === 'malware')) {
+                downloadedFiles.push({ name: 'Material_Estudo_...pdf.exe', type: 'malware', icon: '⚙️' });
+                alert("Download concluído! Verifique a pasta 'Meus Arquivos'.");
+                renderDownloads();
+            }
+        }
+
+        function downloadRealFile() {
+            if(!downloadedFiles.find(f => f.type === 'legit')) {
+                downloadedFiles.push({ name: 'Apostila_Redes.pdf', type: 'legit', icon: '📄' });
+                alert("Download concluído! Verifique a pasta 'Meus Arquivos'.");
+                renderDownloads();
+            }
+        }
+
+        // --- Execução de Arquivo ---
+        function executeFile(type) {
+            if(type === 'legit') {
+                showReport('success');
+            } else if (type === 'malware') {
+                if(isAntivirusOn) {
+                    alert("🛡️ ANTIVÍRUS GUARD: Ameaça Bloqueada!\n\nO arquivo 'Material_Estudo_...pdf.exe' tentou executar um código malicioso (Ransomware) e foi movido para a quarentena.");
+                    showReport('av_success');
+                } else {
+                    document.getElementById('ransom-screen').style.display = 'flex';
+                }
+            }
+        }
+
+        // --- Relatório Final ---
+        function showReport(status) {
+            const modal = document.getElementById('report-modal');
+            const content = document.getElementById('report-content');
+            modal.style.display = 'flex';
+
+            let html = '';
+            
+            if(status === 'success') {
+                html = `
+                    <div class="report-header success">🎉 Parabéns! Você sobreviveu.</div>
+                    <p style="margin-bottom: 20px; font-size: 1.1rem;">Você evitou as armadilhas e baixou o material correto.</p>
+                    
+                    <div class="report-point">
+                        <h4>1. Atenção ao Remetente</h4>
+                        <p>Você percebeu que o primeiro e-mail era falso. O remetente verdadeiro era <span class="code-hl">@ifce.edu.br</span> e não o falso <span class="code-hl">@ifce-edu.com</span>.</p>
+                    </div>
+                    <div class="report-point">
+                        <h4>2. Senso de Urgência Ignorado</h4>
+                        <p>O e-mail falso tentou gerar pânico ("sob pena de reprovação"). Você manteve a calma.</p>
+                    </div>
+                    <div class="report-point">
+                        <h4>3. Extensão do Arquivo</h4>
+                        <p>O arquivo seguro era um <span class="code-hl">.pdf</span> legítimo.</p>
+                    </div>
+                `;
+            } else if (status === 'av_success') {
+                html = `
+                    <div class="report-header success">🛡️ Proteção Eficiente!</div>
+                    <p style="margin-bottom: 20px; font-size: 1.1rem;">Você caiu no golpe de Phishing, mas o Antivírus salvou seu computador!</p>
+                    
+                    <div class="report-point">
+                        <h4>Onde você errou:</h4>
+                        <p>Você não notou que o e-mail era do domínio falso <span class="code-hl">@ifce-edu.com</span> e que a URL do Google Drive era falsa (<span class="code-hl">googledrive-download-gratis.com</span>).</p>
+                    </div>
+                    <div class="report-point">
+                        <h4>O Truque do Vírus:</h4>
+                        <p>O arquivo baixado tentou se disfarçar de PDF, mas na verdade era um executável: <span class="code-hl">Material_Estudo.pdf.exe</span>. O Windows muitas vezes oculta a última extensão, enganando o usuário.</p>
+                    </div>
+                    <div class="report-point">
+                        <h4>O que te salvou:</h4>
+                        <p>Como você ativou o <strong>Antivírus Guard</strong> antes da execução, a análise de comportamento detectou e bloqueou o Ransomware a tempo.</p>
+                    </div>
+                `;
+            } else {
+                html = `
+                    <div class="report-header fail">❌ Você foi infectado!</div>
+                    <p style="margin-bottom: 20px; font-size: 1.1rem;">Seu computador sofreu um ataque de Ransomware com sucesso.</p>
+                    
+                    <div class="report-point">
+                        <h4>1. A Isca do E-mail (Phishing)</h4>
+                        <p>Você não verificou o remetente. O e-mail falso veio de <span class="code-hl">@ifce-edu.com</span> em vez do oficial <span class="code-hl">@ifce.edu.br</span>. E-mails de golpe sempre usam "Urgência" para te apressar.</p>
+                    </div>
+                    <div class="report-point">
+                        <h4>2. O Falso Site (Engenharia Social)</h4>
+                        <p>A página parecia o Google Drive, mas a URL era <span class="code-hl">googledrive-download-gratis.com</span>. Sempre verifique a barra de endereços!</p>
+                    </div>
+                    <div class="report-point">
+                        <h4>3. O Disfarce da Extensão</h4>
+                        <p>Você executou um arquivo chamado <span class="code-hl">Material_Estudo.pdf.exe</span>. O ícone parecia um PDF, mas a extensão real era .exe (um programa). Nunca abra .exe de fontes desconhecidas.</p>
+                    </div>
+                    <div class="report-point">
+                        <h4>4. Falta de Proteção (Antivírus)</h4>
+                        <p>Você não ativou o Antivírus na Área de Trabalho. Com ele ativado, o arquivo malicioso teria sido bloqueado antes de bloquear sua tela.</p>
+                    </div>
+                `;
+            }
+
+            content.innerHTML = html;
+        }
+    </script>
+</body>
+</html>
